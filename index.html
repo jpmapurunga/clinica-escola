@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clínica Escola de Odontologia – UNINTA Itapipoca</title>
+<meta name="theme-color" content="#9B1B2A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Clínica Escola">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#FBF7F8;color:#64748B}
+  #carregando{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .giro{width:34px;height:34px;border:3px solid #E5D5D8;border-top-color:#9B1B2A;border-radius:50%;animation:g 0.8s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+  button{font:inherit;padding:10px 18px;border-radius:12px;border:0;background:#9B1B2A;color:#fff}
+</style>
+</head>
+<body>
+<div id="carregando"><div class="giro"></div><div id="msg">Carregando a Clínica Escola…</div></div>
+<script>
+(function(){
+/*
+ * Página de entrada do App Clínica Escola fora do Google.
+ * Ela baixa a tela do app direto do Apps Script (sempre a versão publicada)
+ * e troca o google.script.run por chamadas HTTP à mesma implantação.
+ * Para trocar de implantação, mude só a linha API abaixo.
+ */
+var API = 'https://script.google.com/macros/s/AKfycbzymfIoX88GvWFoCwU3b5iG5_TDTZ6rMxgToepFfAnIQOyt-dyo9uZsnk9xVs2Gfv_c/exec';
+
+// --- substituto do google.script.run ---
+function chamar(fn, args) {
+  return fetch(API, {
+    method: 'POST',
+    credentials: 'omit',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // texto simples evita bloqueio de CORS
+    body: JSON.stringify({ fn: fn, args: args })
+  }).then(function (r) {
+    if (!r.ok) throw new Error('Falha de conexão com o servidor (' + r.status + ').');
+    return r.json();
+  }).then(function (j) {
+    if (!j.ok) throw new Error(j.e || 'Erro no servidor.');
+    return j.r;
+  });
+}
+function executor(ok, falha) {
+  return new Proxy({}, {
+    get: function (_, nome) {
+      if (nome === 'withSuccessHandler') return function (h) { return executor(h, falha); };
+      if (nome === 'withFailureHandler') return function (h) { return executor(ok, h); };
+      if (nome === 'withUserObject') return function () { return executor(ok, falha); };
+      if (typeof nome !== 'string') return undefined;
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        chamar(nome, args).then(function (r) { if (ok) ok(r); },
+                                function (e) { if (falha) falha(e); else console.error(e); });
+      };
+    }
+  });
+}
+window.google = window.google || {};
+window.google.script = { run: executor(null, null) };
+
+// --- carrega a tela do app ---
+function carregar() {
+  document.getElementById('msg').textContent = 'Carregando a Clínica Escola…';
+  var box = new URLSearchParams(location.search).get('box') || '';
+  fetch(API + '?fmt=raw' + (box ? '&box=' + encodeURIComponent(box) : ''), { credentials: 'omit' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (html) {
+      if (html.indexOf('<html') === -1) throw new Error('resposta inesperada');
+      // Mantém o manifesto e o ícone desta página depois da troca do conteúdo.
+      html = html.replace('<head>', '<head><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#9B1B2A">');
+      document.open(); document.write(html); document.close();
+    })
+    .catch(function () {
+      var c = document.getElementById('carregando');
+      c.innerHTML = '<div>Não foi possível conectar. Verifique a internet.</div><button onclick="__ceCarregar()">Tentar de novo</button>';
+    });
+}
+window.__ceCarregar = carregar;
+carregar();
+})();
+</script>
+</body>
+</html>
